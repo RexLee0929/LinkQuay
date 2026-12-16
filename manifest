@@ -1,0 +1,13 @@
+appname=LinkQuay
+version=1.0.0
+display_name=LinkQuay
+desc=在 LinkQuay 面板中打开和管理 Web 快捷方式，支持管理员共享、自定义图标、窗口打开方式和配置备份。
+platform=x86
+source=thirdparty
+maintainer=Rex Lee
+desktop_uidir=ui
+desktop_applaunchname=LinkQuay.Panel
+distributor=Rex Lee
+os_min_version=1.2.1102
+ctl_stop=true
+disable_authorization_path=true

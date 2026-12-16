@@ -1,0 +1,98 @@
+<!doctype html><meta charset=utf-8><title>LinkQuay</title><link rel=icon href='/app/LinkQuay/brand-icon.png' type='image/png'><style>*{box-sizing:border-box}body{font:14px system-ui;color:#191a1e;margin:clamp(20px,4vw,48px)}header,footer,section{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{margin-bottom:26px}h2{margin:0 0 6px;font-size:22px}p,small{color:#80838b;margin:0}button,input,select{font:inherit;color:inherit;background:white;border:1px solid #e5e6eb;padding:10px 18px;border-radius:22px}button{cursor:pointer}button:hover{background:#f2f4f7}.dark,.dark:hover{background:#161619;color:white}#list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,246px),1fr));gap:14px}article{border:1px solid #ececef;border-radius:14px;display:flex;gap:14px;padding:18px;align-items:center;max-width:420px;cursor:pointer}article:hover{box-shadow:0 6px 22px #26385812;border-color:#ccd4e1}article div{min-width:0;flex:1}a{display:block;color:#828690;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none;margin-top:5px}a:hover{text-decoration:underline}img{width:46px;vertical-align:middle}dialog{margin:auto;width:min(460px,94vw);border:0;border-radius:20px;padding:26px;box-shadow:0 20px 80px #18233d25}dialog::backdrop{background:#14203140}label{display:block;margin:16px 0 6px}input,select{border-radius:9px;width:100%;margin-top:6px;padding:11px}section input{flex:1;min-width:100px;margin:0}footer{margin-top:20px}#results{max-height:110px;overflow:auto}#results button{padding:5px}#results img{width:32px}#statusText{margin-top:20px}#removeBtn{color:#c43b40}</style>
+<meta name=viewport content='width=device-width, initial-scale=1'><style>header [hidden]{display:none}#manage{display:flex;gap:10px;flex-wrap:wrap}#manage[hidden]{display:none}article{cursor:default}article .launch{font-weight:650;color:inherit;font-size:16px;margin:0}article .desc{display:block;margin-top:5px;overflow-wrap:anywhere}article button{padding:7px 12px}</style>
+<nav id='tabs' hidden aria-label='LinkQuay 页面'><small>LinkQuay</small><button id='editTab' type='button' aria-current='page' aria-controls='editPane'>编辑</button><button id='logTab' type='button' aria-controls='desktopPage'>日志</button></nav>
+<div id='editPane'><header><img src='/app/LinkQuay/brand-icon.png' alt='' width=46 height=46><div style='margin-right:auto'><h2>LinkQuay</h2><p id=subtitle>应用内快捷方式</p></div><div id=manage hidden><button onclick='pick.click()'>导入</button><input id=pick hidden type=file accept=.json><button onclick='backup()'>导出</button><button class=dark onclick='edit(-1)'>添加</button></div></header><main id=list aria-label='快捷方式'></main><p id=statusText role=status>正在读取配置…</p></div>
+<dialog id=modal><form id=editor><h2 id=caption></h2><label>应用名称<input maxlength=48 required id=labelText placeholder=Emby></label><label>网址或本机端口<input required id=address placeholder='https://example.com 或 8096'></label><section><label style='flex:1'>打开方式<select id=mode><option value=url>新标签页</option><option value=iframe>飞牛窗口</option></select></label><label style='flex:1'>可见范围<select id=scope><option>仅管理员</option><option>所有用户</option></select></label></section><label>应用图标</label><section><img id=preview><input id=upload type=file hidden accept='image/png,image/jpeg,image/webp'><button type=button onclick='upload.click()'>上传图片</button><button type=button onclick='showIcon("")'>恢复默认</button></section><br><section><input id=queryText placeholder='搜索在线图标，如 emby'><button type=button onclick='searchIcons()'>搜索</button></section><div id=results></div><footer><button type=button id=removeBtn onclick='if(confirm("删除此快捷方式？")){rows.splice(index,1);persist()}'>删除</button><button type=button style='margin-left:auto' onclick='modal.close()'>取消</button><button class=dark>保存</button></footer></form></dialog>
+<style>
+[hidden]{display:none!important}body{background:#f8f9fb}[data-admin]{margin:0;padding:24px 24px 24px calc(clamp(82px,17vw,156px) + 24px)}
+#tabs{position:fixed;inset:0 auto 0 0;width:clamp(82px,17vw,156px);background:white;border-right:1px solid #e4e8ef;padding:24px clamp(8px,1.5vw,16px);display:flex;flex-direction:column;gap:6px;z-index:2}
+#tabs small{margin:0 8px 8px;color:#596577}#tabs button{text-align:left;border:0;border-radius:8px;padding:10px 9px;color:#465469;background:transparent}#tabs button:hover{background:#f3f5f8}#tabs [aria-current=page]{background:#eaf0ff;color:#224990;font-weight:650}
+article{background:white;border-color:#e4e8ef;max-width:none;padding:13px 14px;gap:10px}article img{width:40px}article .card-edit{border:0;background:#f3f5f8;border-radius:7px;white-space:nowrap}#list{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+article .desktop-state{display:inline-flex;align-items:center;gap:5px;width:max-content;max-width:100%;margin-top:6px;padding:2px 6px;border:0;border-radius:5px;font-size:11px;line-height:1.45;background:#f2f4f6;color:#556171}article button.desktop-state:hover{text-decoration:underline}article .desktop-state.ready{background:#e8f4ec;color:#20653b}article .desktop-state.pending{background:#e9f0fe;color:#265099}article .desktop-state.error{background:#ffefed;color:#a33026}
+.spin{display:inline-block;flex:none;width:10px;height:10px;border:1.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:turn .8s linear infinite}@keyframes turn{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+#desktopOption{display:flex;gap:8px;align-items:center}#desktopOption input{width:auto;margin:0}#editPane,#desktopPage{max-width:1120px;margin-inline:auto}.pane-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}.pane-head h2{margin-bottom:4px}.pane-head button,.log-card button{padding:6px 11px;border-radius:7px}#logNotice{color:#596577}.log-kicker{display:block;color:#667388;margin:20px 0 8px;font-size:12px;font-weight:650}.log-card{background:#fff;border:1px solid #e4e8ef;border-radius:10px;padding:13px 15px;margin-bottom:9px;scroll-margin:12px}.log-card:focus{outline:2px solid #7294cf}.log-card h3{margin:0;font-size:14px;overflow-wrap:anywhere}.log-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.log-head span{font-size:12px;color:#667388;white-space:nowrap}.log-card ol{list-style:none;padding:0;margin:8px 0 0}.log-card li{display:flex;align-items:baseline;gap:10px;overflow-wrap:anywhere;padding:6px 0;border-top:1px solid #f0f2f6;color:#334055}.log-card time{white-space:nowrap;color:#657286;font-size:12px}.log-actions{margin-top:6px;display:flex;gap:8px}.log-actions .expand{border:0;background:none;padding-left:0;color:#255392}.log-card p{margin-top:8px}@media(max-width:520px){[data-admin]{padding:16px 12px 16px calc(82px + 12px)}.log-card li{display:block}.log-card time{display:block}}
+</style>
+<div id="desktopPage" hidden><div class="pane-head"><div><h2>日志</h2><p id="logNotice" role="status">正在读取日志…</p></div><button id="exportLogs" type="button" disabled>导出日志</button></div><div id="logRows"></div></div>
+<script>
+const desktopOption=document.createElement('label');desktopOption.id='desktopOption';
+const desktopInput=document.createElement('input');desktopInput.type='checkbox';
+desktopOption.append(desktopInput,' 同时创建飞牛桌面图标');
+editor.insertBefore(desktopOption,editor.querySelector('footer'));
+let desktopInfo={states:{},events:[],revisions:{},available:false},pollStarted=false,logFocus='',logKey='';
+const expanded=new Set(),activePhases={queued:'等待注册',building:'生成图标',registering:'正在注册',verifying:'核对结果',removing:'正在移除'};
+function showPage(log=false,id=''){
+ if(!admin)return;
+ editPane.hidden=log;desktopPage.hidden=!log;
+ for(const [button,selected] of [[editTab,!log],[logTab,log]]){if(selected)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current')}
+ window.scrollTo(0,0);
+ if(log){logFocus=id;if(id)expanded.add(id);renderLogs(true);refreshDesktop()}
+}
+editTab.onclick=()=>showPage();logTab.onclick=()=>showPage(true);
+exportLogs.onclick=()=>{const link=document.createElement('a');link.href=base+'/desktop/export';link.download='LinkQuay-logs.json';link.click()};
+async function retryEntry(id,button){button.disabled=true;try{const response=await fetch(base+'/desktop/retry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});if(!response.ok)throw Error();await refreshDesktop()}catch{alert('未能提交重试，请稍后再试。')}finally{button.disabled=false}}
+function renderLogs(force=false){
+ const {events,states,available}=desktopInfo;
+ logNotice.textContent=available?'自动更新 · 最新记录在前 · 最多保留 2 MB':'注册服务暂不可用；应用内快捷方式仍可使用。';
+ exportLogs.disabled=events.length===0;
+ const titles=new Map(rows.filter(r=>r.desktop||states[r.id]||r.id===logFocus).map(r=>[r.id,r.title]));
+ const grouped=new Map([['service',[]]]);
+ for(let i=events.length-1;i>=0;i--){const e=events[i];if(!grouped.has(e.id))grouped.set(e.id,[]);grouped.get(e.id).push(e)}
+ for(const id of new Set([...titles.keys(),...Object.keys(states)]))if(!grouped.has(id))grouped.set(id,[]);
+ for(const id of expanded)if(!grouped.has(id))expanded.delete(id);
+ const key=JSON.stringify([events.length,events[0]?.time,events.at(-1)?.time,[...titles],Object.entries(states).map(([id,s])=>[id,s.time]),[...grouped.keys()]]);
+ if(force||key!==logKey){
+  logKey=key;
+  const active=document.activeElement, activeId=active?.closest('.log-card')?.dataset.group, activeAction=active?.dataset.action;
+  const fragment=document.createDocumentFragment();
+  function card(id,entries){
+   const box=document.createElement('div');box.className='log-card';box.tabIndex=-1;box.dataset.group=id;
+   const head=document.createElement('div');head.className='log-head';const title=document.createElement('h3'),count=document.createElement('span');
+   title.textContent=id==='service'?'程序运行':titles.get(id)||entries[0]?.title||states[id]?.title||'快捷方式';count.textContent=`${entries.length} 条`;head.append(title,count);box.append(head);
+   const recent=document.createElement('ol'),older=document.createElement('ol');older.id='history-'+id;older.hidden=!expanded.has(id);box.append(recent,older);
+   function line(e){const li=document.createElement('li'),t=document.createElement('time'),message=document.createElement('span');t.dateTime=e.time;t.textContent=new Date(e.time).toLocaleString();message.textContent=e.message;li.append(t,message);return li}
+   for(const e of entries.slice(0,2))recent.append(line(e));
+   if(!entries.length){const p=document.createElement('p');p.textContent='暂无日志记录';box.append(p)}
+   const actions=document.createElement('div');actions.className='log-actions';
+   if(entries.length>2){const toggle=document.createElement('button');toggle.type='button';toggle.className='expand';toggle.dataset.action='expand';toggle.setAttribute('aria-controls',older.id);
+    const update=()=>{const open=expanded.has(id);if(open&&!older.childElementCount)for(const e of entries.slice(2))older.append(line(e));older.hidden=!open;toggle.setAttribute('aria-expanded',String(open));toggle.textContent=open?'收起':`展开 ${entries.length-2} 条历史记录`};
+    toggle.onclick=()=>{if(expanded.has(id))expanded.delete(id);else expanded.add(id);update()};update();actions.append(toggle)}
+   if(id!=='service'&&states[id]?.phase==='failed'){const retry=document.createElement('button');retry.type='button';retry.dataset.action='retry';retry.textContent='重试此条';retry.onclick=()=>retryEntry(id,retry);actions.append(retry)}
+   if(actions.childElementCount)box.append(actions);return box;
+  }
+  fragment.append(card('service',grouped.get('service')));
+  if(grouped.size>1){const label=document.createElement('h3');label.className='log-kicker';label.textContent='桌面图标注册';fragment.append(label)}
+  for(const [id,entries] of grouped)if(id!=='service')fragment.append(card(id,entries));
+  logRows.replaceChildren(fragment);
+  if(activeId){const box=Array.from(logRows.children).find(n=>n.dataset.group===activeId);(activeAction?box?.querySelector('[data-action='+activeAction+']'):box)?.focus({preventScroll:true})}
+ }
+ if(logFocus){const target=Array.from(logRows.children).find(n=>n.dataset.group===logFocus);if(target){target.focus({preventScroll:true});target.scrollIntoView({block:'nearest'});logFocus=''}}
+}
+function desktopButton(r){
+ const current=desktopInfo.states[r.id];let label='仅应用内',kind='local';
+ if(r.desktop||current&&current.phase!=='removed'){
+  if(!desktopInfo.available||desktopInfo.states.service?.phase==='failed'){label='状态不可用';kind='error'}
+  else if(!r.desktop){kind=current.phase==='failed'?'error':'pending';label=kind==='error'?'移除失败':current.phase==='removing'?'正在移除':'等待移除'}
+  else if(!current||current.revision!==desktopInfo.revisions?.[r.id]){label='等待注册';kind='pending'}
+  else if(activePhases[current.phase]){label=activePhases[current.phase];kind='pending'}
+  else if(current.phase==='ready'){label='桌面图标已注册';kind='ready'}
+  else{label='注册失败';kind='error'}
+ }
+ const interactive=kind==='pending'||kind==='error';const badge=document.createElement(interactive?'button':'span');badge.className='desktop-state '+kind;
+ if(interactive){badge.type='button';badge.onclick=()=>showPage(true,r.id);badge.setAttribute('aria-label',r.title+'：'+label+'，查看日志')}
+ if(kind==='pending'){const circle=document.createElement('span');circle.className='spin';circle.setAttribute('aria-hidden','true');badge.append(circle)}
+ badge.append(label);return badge;
+}
+let refreshing=false;
+async function refreshDesktop(){if(!admin||refreshing)return;refreshing=true;const includeLogs=!desktopPage.hidden;try{const response=await fetch(base+'/desktop'+(includeLogs?'':'/status'),{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!response.ok)throw Error();desktopInfo={...desktopInfo,...await response.json()}}catch{desktopInfo={...desktopInfo,available:false}}finally{refreshing=false}if(!desktopPage.hidden)renderLogs();for(const card of list.children){const row=rows.find(r=>r.id===card.dataset.id);if(!row)continue;const old=card.querySelector('.desktop-state'),next=desktopButton(row);if(old?.textContent===next.textContent&&old.className===next.className)continue;if(old)old.replaceWith(next);else card.querySelector('.desc').after(next)}}
+const shared={get checked(){return scope.selectedIndex===1},set checked(v){scope.selectedIndex=+v}},defaultIcon='/app/LinkQuay/brand-icon.png';let rows=[],rev,index,icon,last=[],busy=false;
+const base='/app/LinkQuay';let admin=false;
+function render(){manage.hidden=!admin;subtitle.textContent=admin?'打开应用内快捷方式；可在此管理共享范围。':'打开管理员共享的快捷方式。';tabs.hidden=!admin;document.body.toggleAttribute('data-admin',admin);manage.hidden=!admin;if(admin&&!pollStarted){pollStarted=true;setInterval(refreshDesktop,1000);refreshDesktop()}list.replaceChildren();rows.forEach((r,i)=>{const c=document.createElement('article'),d=document.createElement('div'),im=new Image(),a=document.createElement('a');im.src=r.icon?'data:image/png;base64,'+r.icon:defaultIcon;im.alt='';a.className='launch';a.textContent=r.title;a.href=base+'/link/'+r.id;if(r.mode==='url'){a.target='_blank';a.rel='noopener noreferrer'}d.append(a);const hint=document.createElement('small');hint.className='desc';hint.textContent=(admin?(r.public?'所有用户 · ':'仅管理员 · '):'')+(r.mode==='url'?'新标签页':'飞牛窗口');d.append(hint);c.dataset.id=r.id;c.append(im,d);if(admin){const progress=desktopButton(r);if(progress)d.append(progress);const b=document.createElement('button');b.type='button';b.textContent='编辑';b.setAttribute('aria-label','编辑 '+r.title);b.onclick=()=>edit(i);c.append(b)}list.append(c)})}
+async function load(write=false){if(busy||write&&!admin)return;busy=true;const saving=document.createElement('dialog');if(write){saving.textContent='正在保存快捷方式…';saving.oncancel=e=>e.preventDefault();document.body.append(saving);saving.showModal()}try{const response=await fetch(write?base:base+'/items',write?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rev,rows})}:{cache:'no-store'});if(!response.ok)throw Error(({403:'当前飞牛账号没有此操作权限',409:'其他窗口已修改配置，请刷新后重试',400:'请检查名称、链接或图标格式'})[response.status]||'读写失败 '+response.status);({rows,rev,admin}=await response.json());last=rows.slice();if(modal.open)modal.close();render();statusText.textContent=write?'已保存。':rows.length?'':admin?'暂无快捷方式，点击「添加」创建。':'管理员尚未共享快捷方式。'}catch(e){rows=last.slice();statusText.textContent=e.message;if(write)alert(e.message)}finally{saving.remove();busy=false}}
+function persist(){load(true)}
+function showIcon(v){icon=v;if(v)preview.src='data:image/png;base64,'+v;else preview.src=defaultIcon}
+function edit(i){index=i;editor.reset();results.replaceChildren();let r=rows[i]||{};labelText.value=r.title||'';address.value=r.address||'';mode.value=r.mode||'url';shared.checked=!!r.public;showIcon(r.icon||'');desktopInput.checked=i<0||r.desktop===true;caption.textContent=i<0?"添加快捷方式":"编辑快捷方式";removeBtn.hidden=i<0;modal.showModal()}
+editor.onsubmit=e=>{e.preventDefault();let id=rows[index]?.id||Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');rows[index<0?rows.length:index]={id,title:labelText.value.trim(),address:address.value.trim(),public:shared.checked,mode:mode.value,icon,desktop:desktopInput.checked};persist()};
+async function convert(blob){const save=editor.querySelector('.dark');save.disabled=true;try{if(blob.size>5000000)throw Error();let im=await createImageBitmap(blob),c=document.createElement('canvas');c.width=c.height=192;let k=192/Math.max(im.width,im.height),w=im.width*k,h=im.height*k;c.getContext('2d').drawImage(im,(192-w)/2,(192-h)/2,w,h);showIcon(c.toDataURL().split(',')[1]);im.close()}catch{alert('图片不可用或超过 5 MB')}finally{save.disabled=false}}
+upload.onchange=()=>convert(upload.files[0]);async function searchIcons(){results.textContent='查询中…';try{let data=await(await fetch('https://api.github.com/repos/homarr-labs/dashboard-icons/git/trees/main?recursive=1')).json();let names=data.tree.map(x=>x.path).filter(x=>/^png\/[\w.-]+\.png$/.test(x)&&x.includes(queryText.value.trim().toLowerCase())).slice(0,30);results.textContent=names.length?'':'未找到';for(let n of names){let img=new Image,b=document.createElement('button');b.type='button';img.src='https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons@main/'+n;b.title=n;b.append(img);b.onclick=async()=>{try{await convert(await(await fetch(img.src)).blob())}catch{alert('下载失败')}};results.append(b)}}catch{results.textContent='图标库不可用，请上传本地图片'}}
+function backup(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(rows)]));a.download='linkquay.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+pick.onchange=async()=>{try{let a=JSON.parse(await pick.files[0].text());if(!Array.isArray(a)||!a.every(r=>r&&typeof r.title==='string'&&typeof r.address==='string'))throw Error();if(confirm('替换现有快捷方式并保存？')){rows=a;persist()}}catch{alert('需要飞牛版 JSON 备份')}pick.value=''};load()</script>
